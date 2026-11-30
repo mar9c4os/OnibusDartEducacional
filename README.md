@@ -4,8 +4,8 @@
 
 | Nome | GitHub |
 |------|--------|
-| Marcos [Sobrenome] | [@mar9c4os](https://github.com/mar9c4os) |
-| [Nome do Colega] | [@usuario-do-colega](https://github.com/usuario-do-colega) |
+| Marcos | [@mar9c4os](https://github.com/mar9c4os) |
+| Érika | [@ERIKA-123g](https://github.com/ERIKA-123g) |
 
 ## 🚀 Como rodar
 
