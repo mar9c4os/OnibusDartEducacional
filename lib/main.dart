@@ -47,11 +47,24 @@ class _HomePageState extends State<HomePage> {
       cnh: '22222222222',
       validadeCnh: '2026-11-20',
     );
+    final m3 = Motorista(
+      nome: 'Joana Prado',
+      cpf: '55544433322',
+      telefone: '11977770003',
+      cnh: '33333333333',
+      validadeCnh: '2028-01-15',
+    );
 
     // Veículos
     final v1 = Veiculo(placa: 'ABC1D23', modelo: 'Kombi', capacidade: 3)
       ..motoristaResponsavel = m1;
     final v2 = Veiculo(placa: 'XYZ9K88', modelo: 'Sprinter', capacidade: 4)
+      ..motoristaResponsavel = m2;
+    final v3 = Veiculo(placa: 'QWE4R56', modelo: 'Van', capacidade: 6)
+      ..motoristaResponsavel = m3;
+    final v4 = Veiculo(placa: 'JKL7M90', modelo: 'Micro-ônibus', capacidade: 10)
+      ..motoristaResponsavel = m1;
+    final v5 = Veiculo(placa: 'PQR2S34', modelo: 'Ônibus', capacidade: 20)
       ..motoristaResponsavel = m2;
 
     // Alunos
@@ -61,19 +74,35 @@ class _HomePageState extends State<HomePage> {
     final a4 = Aluno(nome: 'Beatriz Rocha', cpf: '44455566677', matricula: 'A004', serie: '6º ano');
     final a5 = Aluno(nome: 'Rafael Alves', cpf: '55566677788', telefone: '11988880005', matricula: 'A005', serie: '7º ano');
 
-    // Rotas
+    // 5 Rotas
     final r1 = Rota(codigo: 1, nome: 'Centro → Escola', origem: 'Centro', destino: 'Escola Municipal', veiculo: v1);
     final r2 = Rota(codigo: 2, nome: 'Bairro Norte → Escola', origem: 'Bairro Norte', destino: 'Escola Municipal', veiculo: v2);
+    final r3 = Rota(codigo: 3, nome: 'Vila Sul → Escola', origem: 'Vila Sul', destino: 'Escola Municipal', veiculo: v3);
+    final r4 = Rota(codigo: 4, nome: 'Jardim Leste → Escola', origem: 'Jardim Leste', destino: 'Escola Municipal', veiculo: v4);
+    final r5 = Rota(codigo: 5, nome: 'Parque Oeste → Escola', origem: 'Parque Oeste', destino: 'Escola Municipal', veiculo: v5);
 
     // Vinculando alunos (respeitando capacidade)
     r1.adicionarAluno(a1);
     r1.adicionarAluno(a2);
     r1.adicionarAluno(a3);
-    // r1 está lotado (capacidade 3) — próximo deve falhar
+
     r2.adicionarAluno(a4);
     r2.adicionarAluno(a5);
 
-    rotas = [r1, r2];
+    r3.adicionarAluno(a1);
+    r3.adicionarAluno(a2);
+
+    r4.adicionarAluno(a3);
+    r4.adicionarAluno(a4);
+    r4.adicionarAluno(a5);
+
+    r5.adicionarAluno(a1);
+    r5.adicionarAluno(a2);
+    r5.adicionarAluno(a3);
+    r5.adicionarAluno(a4);
+    r5.adicionarAluno(a5);
+
+    rotas = [r1, r2, r3, r4, r5];
   }
 
   @override
