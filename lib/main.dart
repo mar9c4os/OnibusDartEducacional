@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'models/aluno.dart';
 import 'models/motorista.dart';
 import 'models/veiculo.dart';
@@ -27,82 +29,221 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  late final List<Rota> rotas;
+  List<Rota> rotas = [];
+  List<Veiculo> veiculos = [];
+  List<Motorista> motoristas = [];
+  List<Aluno> alunos = [];
 
   @override
   void initState() {
     super.initState();
+    _carregarDados();
+  }
 
-    // Motoristas
-    final m1 = Motorista(
-      nome: 'Carlos Silva',
-      cpf: '12345678901',
-      telefone: '11999990001',
-      cnh: '11111111111',
-      validadeCnh: '2027-05-10',
+  Future<void> _carregarDados() async {
+    final prefs = await SharedPreferences.getInstance();
+    final r = prefs.getString('rotas_salvas');
+    final v = prefs.getString('veiculos_salvos');
+    final m = prefs.getString('motoristas_salvos');
+    final a = prefs.getString('alunos_salvos');
+
+    setState(() {
+      if (r != null) {
+        rotas = (jsonDecode(r) as List)
+            .map((e) => Rota.fromJson(e))
+            .toList();
+      }
+      if (v != null) {
+        veiculos = (jsonDecode(v) as List)
+            .map((e) => Veiculo.fromJson(e))
+            .toList();
+      }
+      if (m != null) {
+        motoristas = (jsonDecode(m) as List)
+            .map((e) => Motorista.fromJson(e))
+            .toList();
+      }
+      if (a != null) {
+        alunos = (jsonDecode(a) as List)
+            .map((e) => Aluno.fromJson(e))
+            .toList();
+      }
+    });
+  }
+
+  Future<void> _salvarDados() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+        'rotas_salvas', jsonEncode(rotas.map((e) => e.toJson()).toList()));
+    await prefs.setString('veiculos_salvos',
+        jsonEncode(veiculos.map((e) => e.toJson()).toList()));
+    await prefs.setString('motoristas_salvos',
+        jsonEncode(motoristas.map((e) => e.toJson()).toList()));
+    await prefs.setString(
+        'alunos_salvos', jsonEncode(alunos.map((e) => e.toJson()).toList()));
+  }
+
+  Future<void> _escolherTipo() async {
+    final tipo = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('O que deseja cadastrar?'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'rota'),
+            child: const Text('Rota'),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'veiculo'),
+            child: const Text('Veículo'),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'motorista'),
+            child: const Text('Motorista'),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'aluno'),
+            child: const Text('Aluno'),
+          ),
+        ],
+      ),
     );
-    final m2 = Motorista(
-      nome: 'Ana Souza',
-      cpf: '98765432100',
-      cnh: '22222222222',
-      validadeCnh: '2026-11-20',
+
+    if (!mounted || tipo == null) return;
+
+    // Bloqueia cadastro de rota sem veículo
+    if (tipo == 'rota' && veiculos.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cadastre um veículo antes de criar uma rota.'),
+        ),
+      );
+      return;
+    }
+
+    final resultado = await Navigator.push<Object>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FormularioPage(
+          tipo: tipo,
+          veiculosDisponiveis: veiculos,
+        ),
+      ),
     );
-    final m3 = Motorista(
-      nome: 'Joana Prado',
-      cpf: '55544433322',
-      telefone: '11977770003',
-      cnh: '33333333333',
-      validadeCnh: '2028-01-15',
+
+    if (resultado == null) return;
+
+    setState(() {
+      if (resultado is Rota) rotas.add(resultado);
+      if (resultado is Veiculo) veiculos.add(resultado);
+      if (resultado is Motorista) motoristas.add(resultado);
+      if (resultado is Aluno) alunos.add(resultado);
+    });
+    _salvarDados();
+  }
+
+  Future<void> _confirmarRemocao(String tipo, int index) async {
+    final nome = tipo == 'rota'
+        ? rotas[index].nome
+        : tipo == 'veiculo'
+            ? veiculos[index].placa
+            : tipo == 'motorista'
+                ? motoristas[index].nome
+                : alunos[index].nome;
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmar exclusão'),
+        content: Text('Remover "$nome"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remover'),
+          ),
+        ],
+      ),
     );
 
-    // Veículos
-    final v1 = Veiculo(placa: 'ABC1D23', modelo: 'Kombi', capacidade: 3)
-      ..motoristaResponsavel = m1;
-    final v2 = Veiculo(placa: 'XYZ9K88', modelo: 'Sprinter', capacidade: 4)
-      ..motoristaResponsavel = m2;
-    final v3 = Veiculo(placa: 'QWE4R56', modelo: 'Van', capacidade: 6)
-      ..motoristaResponsavel = m3;
-    final v4 = Veiculo(placa: 'JKL7M90', modelo: 'Micro-ônibus', capacidade: 10)
-      ..motoristaResponsavel = m1;
-    final v5 = Veiculo(placa: 'PQR2S34', modelo: 'Ônibus', capacidade: 20)
-      ..motoristaResponsavel = m2;
+    if (confirmar == true) {
+      setState(() {
+        if (tipo == 'rota') rotas.removeAt(index);
+        if (tipo == 'veiculo') veiculos.removeAt(index);
+        if (tipo == 'motorista') motoristas.removeAt(index);
+        if (tipo == 'aluno') alunos.removeAt(index);
+      });
+      _salvarDados();
+    }
+  }
 
-    // Alunos
-    final a1 = Aluno(nome: 'João Pedro', cpf: '11122233344', telefone: '11988880001', matricula: 'A001', serie: '7º ano');
-    final a2 = Aluno(nome: 'Maria Clara', cpf: '22233344455', matricula: 'A002', serie: '8º ano');
-    final a3 = Aluno(nome: 'Lucas Lima', cpf: '33344455566', telefone: '11988880003', matricula: 'A003', serie: '9º ano');
-    final a4 = Aluno(nome: 'Beatriz Rocha', cpf: '44455566677', matricula: 'A004', serie: '6º ano');
-    final a5 = Aluno(nome: 'Rafael Alves', cpf: '55566677788', telefone: '11988880005', matricula: 'A005', serie: '7º ano');
+  Future<void> _atribuirMotorista(int index) async {
+    if (motoristas.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cadastre um motorista primeiro.')),
+      );
+      return;
+    }
 
-    // 5 Rotas
-    final r1 = Rota(codigo: 1, nome: 'Centro → Escola', origem: 'Centro', destino: 'Escola Municipal', veiculo: v1);
-    final r2 = Rota(codigo: 2, nome: 'Bairro Norte → Escola', origem: 'Bairro Norte', destino: 'Escola Municipal', veiculo: v2);
-    final r3 = Rota(codigo: 3, nome: 'Vila Sul → Escola', origem: 'Vila Sul', destino: 'Escola Municipal', veiculo: v3);
-    final r4 = Rota(codigo: 4, nome: 'Jardim Leste → Escola', origem: 'Jardim Leste', destino: 'Escola Municipal', veiculo: v4);
-    final r5 = Rota(codigo: 5, nome: 'Parque Oeste → Escola', origem: 'Parque Oeste', destino: 'Escola Municipal', veiculo: v5);
+    final escolhido = await showDialog<Motorista>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text('Motorista para ${veiculos[index].placa}'),
+        children: motoristas
+            .map(
+              (m) => SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, m),
+                child: Text('${m.nome} (CNH: ${m.cnh})'),
+              ),
+            )
+            .toList(),
+      ),
+    );
 
-    // Vinculando alunos (respeitando capacidade)
-    r1.adicionarAluno(a1);
-    r1.adicionarAluno(a2);
-    r1.adicionarAluno(a3);
+    if (escolhido != null) {
+      setState(() {
+        veiculos[index].motoristaResponsavel = escolhido;
+      });
+      _salvarDados();
+    }
+  }
 
-    r2.adicionarAluno(a4);
-    r2.adicionarAluno(a5);
-
-    r3.adicionarAluno(a1);
-    r3.adicionarAluno(a2);
-
-    r4.adicionarAluno(a3);
-    r4.adicionarAluno(a4);
-    r4.adicionarAluno(a5);
-
-    r5.adicionarAluno(a1);
-    r5.adicionarAluno(a2);
-    r5.adicionarAluno(a3);
-    r5.adicionarAluno(a4);
-    r5.adicionarAluno(a5);
-
-    rotas = [r1, r2, r3, r4, r5];
+  Widget _lista<T>(
+    List<T> itens,
+    String titulo,
+    String tipo,
+    String Function(T) linha1,
+    String Function(T) linha2, {
+    Widget Function(T, int)? extra,
+  }) {
+    return ExpansionTile(
+      title: Text('$titulo (${itens.length})'),
+      children: itens.isEmpty
+          ? [const ListTile(title: Text('Nenhum cadastro.'))]
+          : List.generate(itens.length, (index) {
+              final item = itens[index];
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                child: ListTile(
+                  title: Text(linha1(item)),
+                  subtitle: Text(linha2(item)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (extra != null) extra(item, index),
+                      IconButton(
+                        icon: const Icon(Icons.delete),
+                        onPressed: () => _confirmarRemocao(tipo, index),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+    );
   }
 
   @override
@@ -112,24 +253,253 @@ class _HomePageState extends State<HomePage> {
         title: const Text('Gestão de Transporte Escolar'),
         backgroundColor: Colors.blue,
       ),
-      body: ListView.builder(
-        itemCount: rotas.length,
-        itemBuilder: (context, index) {
-          final rota = rotas[index];
-          return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: ListTile(
-              leading: CircleAvatar(child: Text('${rota.codigo}')),
-              title: Text(rota.nome),
-              subtitle: Text(
-                '${rota.origem} → ${rota.destino}\n'
-                'Veículo: ${rota.veiculo.placa} | '
-                'Alunos: ${rota.alunos.length}/${rota.veiculo.capacidade}',
-              ),
-              isThreeLine: true,
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            color: Colors.blue.shade50,
+            child: Text(
+              'Rotas: ${rotas.length} | Veículos: ${veiculos.length} | '
+              'Motoristas: ${motoristas.length} | Alunos: ${alunos.length}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
+          ),
+          Expanded(
+            child: ListView(
+              children: [
+                _lista<Rota>(
+                  rotas,
+                  'Rotas',
+                  'rota',
+                  (r) => r.nome,
+                  (r) =>
+                      '${r.origem} → ${r.destino} | Veículo: ${r.veiculo.placa}',
+                ),
+                _lista<Veiculo>(
+                  veiculos,
+                  'Veículos',
+                  'veiculo',
+                  (v) => v.placa,
+                  (v) =>
+                      '${v.modelo} | Capacidade: ${v.capacidade} | Motorista: ${v.motoristaResponsavel?.nome ?? "não atribuído"}',
+                  extra: (v, index) => IconButton(
+                    icon: const Icon(Icons.person_add),
+                    tooltip: 'Atribuir motorista',
+                    onPressed: () => _atribuirMotorista(index),
+                  ),
+                ),
+                _lista<Motorista>(
+                  motoristas,
+                  'Motoristas',
+                  'motorista',
+                  (m) => m.nome,
+                  (m) => 'CNH: ${m.cnh} | Validade: ${m.validadeCnh}',
+                ),
+                _lista<Aluno>(
+                  alunos,
+                  'Alunos',
+                  'aluno',
+                  (a) => a.nome,
+                  (a) => 'Matrícula: ${a.matricula} | Série: ${a.serie}',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _escolherTipo,
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+class FormularioPage extends StatefulWidget {
+  final String tipo;
+  final List<Veiculo> veiculosDisponiveis;
+
+  const FormularioPage({
+    super.key,
+    required this.tipo,
+    this.veiculosDisponiveis = const [],
+  });
+
+  @override
+  State<FormularioPage> createState() => _FormularioPageState();
+}
+
+class _FormularioPageState extends State<FormularioPage> {
+  final _formKey = GlobalKey<FormState>();
+  final Map<String, TextEditingController> _ctrl = {};
+  Veiculo? _veiculoSelecionado;
+
+  TextEditingController c(String key) =>
+      _ctrl.putIfAbsent(key, () => TextEditingController());
+
+  @override
+  void dispose() {
+    for (final c in _ctrl.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String get _titulo {
+    switch (widget.tipo) {
+      case 'rota':
+        return 'Nova Rota';
+      case 'veiculo':
+        return 'Novo Veículo';
+      case 'motorista':
+        return 'Novo Motorista';
+      default:
+        return 'Novo Aluno';
+    }
+  }
+
+  void _salvar() {
+    if (!_formKey.currentState!.validate()) return;
+
+    switch (widget.tipo) {
+      case 'rota':
+        if (_veiculoSelecionado == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Selecione um veículo.')),
           );
-        },
+          return;
+        }
+        Navigator.pop(
+          context,
+          Rota(
+            codigo: int.parse(c('codigo').text),
+            nome: c('nome').text,
+            origem: c('origem').text,
+            destino: c('destino').text,
+            veiculo: _veiculoSelecionado!,
+          ),
+        );
+        break;
+      case 'veiculo':
+        Navigator.pop(
+          context,
+          Veiculo(
+            placa: c('placa').text,
+            modelo: c('modelo').text,
+            capacidade: int.parse(c('capacidade').text),
+          ),
+        );
+        break;
+      case 'motorista':
+        Navigator.pop(
+          context,
+          Motorista(
+            nome: c('nome').text,
+            cpf: c('cpf').text,
+            telefone: c('telefone').text,
+            cnh: c('cnh').text,
+            validadeCnh: c('validade').text,
+          ),
+        );
+        break;
+      case 'aluno':
+        Navigator.pop(
+          context,
+          Aluno(
+            nome: c('nome').text,
+            cpf: c('cpf').text,
+            telefone: c('telefone').text,
+            matricula: c('matricula').text,
+            serie: c('serie').text,
+          ),
+        );
+        break;
+    }
+  }
+
+  Widget _campo(String key, String label, String hint,
+      {TextInputType? tipo, bool obrigatorio = true}) {
+    return TextFormField(
+      controller: c(key),
+      keyboardType: tipo,
+      decoration: InputDecoration(labelText: label, hintText: hint),
+      validator: (v) =>
+          (obrigatorio && (v == null || v.isEmpty)) ? 'Campo obrigatório' : null,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final campos = <Widget>[];
+
+    switch (widget.tipo) {
+      case 'rota':
+        campos.addAll([
+          _campo('codigo', 'Código', 'Ex.: 1', tipo: TextInputType.number),
+          _campo('nome', 'Nome da rota', 'Ex.: Bairro → Escola'),
+          _campo('origem', 'Origem', 'Ex.: Bairro'),
+          _campo('destino', 'Destino', 'Ex.: Escola Municipal'),
+          DropdownButtonFormField<Veiculo>(
+            decoration: const InputDecoration(
+              labelText: 'Veículo',
+              hintText: 'Selecione um veículo já cadastrado',
+            ),
+            items: widget.veiculosDisponiveis
+                .map(
+                  (v) => DropdownMenuItem(
+                    value: v,
+                    child: Text('${v.placa} (${v.modelo}, cap. ${v.capacidade})'),
+                  ),
+                )
+                .toList(),
+            onChanged: (v) => setState(() => _veiculoSelecionado = v),
+            validator: (v) => v == null ? 'Selecione um veículo' : null,
+          ),
+        ]);
+        break;
+      case 'veiculo':
+        campos.addAll([
+          _campo('placa', 'Placa', 'Ex.: ABC1234'),
+          _campo('modelo', 'Modelo', 'Ex.: Volvo'),
+          _campo('capacidade', 'Capacidade', 'Ex.: 20',
+              tipo: TextInputType.number),
+        ]);
+        break;
+      case 'motorista':
+        campos.addAll([
+          _campo('nome', 'Nome', 'Ex.: Amendoin da Silva'),
+          _campo('cpf', 'CPF', 'Ex.: 111.222.333-44'),
+          _campo('telefone', 'Telefone', 'Ex.: (99) 9999-9999',
+              obrigatorio: false),
+          _campo('cnh', 'CNH', 'Ex.: 11212321532'),
+          _campo('validade', 'Validade da CNH', 'Ex.: 31/06/2029'),
+        ]);
+        break;
+      case 'aluno':
+        campos.addAll([
+          _campo('nome', 'Nome', 'Ex.: Casquinha Rodrigues'),
+          _campo('cpf', 'CPF', 'Ex.: 111.222.333-44'),
+          _campo('telefone', 'Telefone', 'Ex.: (99) 9999-9999',
+              obrigatorio: false),
+          _campo('matricula', 'Matrícula', 'Ex.: 202600001'),
+          _campo('serie', 'Série', 'Ex.: 5º ano'),
+        ]);
+        break;
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(_titulo)),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            ...campos,
+            const SizedBox(height: 20),
+            ElevatedButton(onPressed: _salvar, child: const Text('Salvar')),
+          ],
+        ),
       ),
     );
   }

@@ -12,8 +12,23 @@ class Aluno extends Pessoa {
     required this.serie,
   });
 
+  Map<String, dynamic> toJson() => {
+        'nome': nome,
+        'cpf': cpf,
+        'telefone': telefone,
+        'matricula': matricula,
+        'serie': serie,
+      };
+
+  factory Aluno.fromJson(Map<String, dynamic> json) => Aluno(
+        nome: json['nome'],
+        cpf: json['cpf'],
+        telefone: json['telefone'],
+        matricula: json['matricula'],
+        serie: json['serie'],
+      );
+
   @override
-  String toString() {
-    return 'Aluno: $nome | Matrícula: $matricula | Série: $serie';
-  }
+  String toString() =>
+      'Aluno: $nome | Matrícula: $matricula | Série: $serie';
 }

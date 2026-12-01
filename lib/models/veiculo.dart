@@ -4,7 +4,7 @@ class Veiculo {
   final String placa;
   final String modelo;
   final int capacidade;
-  Motorista? motoristaResponsavel; // pode ser nulo
+  Motorista? motoristaResponsavel;
 
   Veiculo({
     required this.placa,
@@ -12,12 +12,23 @@ class Veiculo {
     required this.capacidade,
   });
 
-  // Regra de negócio: veículo disponível se tiver motorista e capacidade > 0
-  bool estaDisponivel() => motoristaResponsavel != null && capacidade > 0;
+  bool estaDisponivel() =>
+      motoristaResponsavel != null && capacidade > 0;
+
+  Map<String, dynamic> toJson() => {
+        'placa': placa,
+        'modelo': modelo,
+        'capacidade': capacidade,
+      };
+
+  factory Veiculo.fromJson(Map<String, dynamic> json) => Veiculo(
+        placa: json['placa'],
+        modelo: json['modelo'],
+        capacidade: json['capacidade'],
+      );
 
   @override
-  String toString() {
-    return 'Veículo: $placa | Modelo: $modelo | Capacidade: $capacidade | '
-        'Motorista: ${motoristaResponsavel?.nome ?? "não atribuído"}';
-  }
+  String toString() =>
+      'Veículo: $placa | Modelo: $modelo | Capacidade: $capacidade | '
+      'Motorista: ${motoristaResponsavel?.nome ?? "não atribuído"}';
 }

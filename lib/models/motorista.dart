@@ -12,11 +12,25 @@ class Motorista extends Pessoa {
     required this.validadeCnh,
   });
 
-  // Regra de negócio: CNH válida se tiver 11 dígitos
   bool cnhValida() => cnh.length == 11;
 
+  Map<String, dynamic> toJson() => {
+        'nome': nome,
+        'cpf': cpf,
+        'telefone': telefone,
+        'cnh': cnh,
+        'validadeCnh': validadeCnh,
+      };
+
+  factory Motorista.fromJson(Map<String, dynamic> json) => Motorista(
+        nome: json['nome'],
+        cpf: json['cpf'],
+        telefone: json['telefone'],
+        cnh: json['cnh'],
+        validadeCnh: json['validadeCnh'],
+      );
+
   @override
-  String toString() {
-    return 'Motorista: $nome | CNH: $cnh | Validade: $validadeCnh';
-  }
+  String toString() =>
+      'Motorista: $nome | CNH: $cnh | Validade: $validadeCnh';
 }

@@ -17,21 +17,37 @@ class Rota {
     required this.veiculo,
   });
 
-  // Regra de negócio: adicionar aluno respeitando a capacidade do veículo
   bool adicionarAluno(Aluno aluno) {
-    if (alunos.length >= veiculo.capacidade) {
-      return false; // lotado
-    }
-    if (alunos.contains(aluno)) {
-      return false; // já está na rota
-    }
+    if (alunos.length >= veiculo.capacidade) return false;
+    if (alunos.contains(aluno)) return false;
     alunos.add(aluno);
     return true;
   }
 
-  @override
-  String toString() {
-    return 'Rota $codigo: $nome ($origem → $destino) | '
-        'Veículo: ${veiculo.placa} | Alunos: ${alunos.length}/${veiculo.capacidade}';
+  Map<String, dynamic> toJson() => {
+        'codigo': codigo,
+        'nome': nome,
+        'origem': origem,
+        'destino': destino,
+        'veiculo': veiculo.toJson(),
+        'alunos': alunos.map((a) => a.toJson()).toList(),
+      };
+
+  factory Rota.fromJson(Map<String, dynamic> json) {
+    final rota = Rota(
+      codigo: json['codigo'],
+      nome: json['nome'],
+      origem: json['origem'],
+      destino: json['destino'],
+      veiculo: Veiculo.fromJson(json['veiculo']),
+    );
+    for (final a in (json['alunos'] as List)) {
+      rota.alunos.add(Aluno.fromJson(a));
+    }
+    return rota;
   }
+
+  @override
+  String toString() =>
+      'Rota $codigo: $nome ($origem → $destino) | Veículo: ${veiculo.placa} | Alunos: ${alunos.length}/${veiculo.capacidade}';
 }
