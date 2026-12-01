@@ -49,24 +49,19 @@ class _HomePageState extends State<HomePage> {
 
     setState(() {
       if (r != null) {
-        rotas = (jsonDecode(r) as List)
-            .map((e) => Rota.fromJson(e))
-            .toList();
+        rotas = (jsonDecode(r) as List).map((e) => Rota.fromJson(e)).toList();
       }
       if (v != null) {
-        veiculos = (jsonDecode(v) as List)
-            .map((e) => Veiculo.fromJson(e))
-            .toList();
+        veiculos =
+            (jsonDecode(v) as List).map((e) => Veiculo.fromJson(e)).toList();
       }
       if (m != null) {
-        motoristas = (jsonDecode(m) as List)
-            .map((e) => Motorista.fromJson(e))
-            .toList();
+        motoristas =
+            (jsonDecode(m) as List).map((e) => Motorista.fromJson(e)).toList();
       }
       if (a != null) {
-        alunos = (jsonDecode(a) as List)
-            .map((e) => Aluno.fromJson(e))
-            .toList();
+        alunos =
+            (jsonDecode(a) as List).map((e) => Aluno.fromJson(e)).toList();
       }
     });
   }
@@ -111,7 +106,6 @@ class _HomePageState extends State<HomePage> {
 
     if (!mounted || tipo == null) return;
 
-    // Bloqueia cadastro de rota sem veículo
     if (tipo == 'rota' && veiculos.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -138,6 +132,44 @@ class _HomePageState extends State<HomePage> {
       if (resultado is Veiculo) veiculos.add(resultado);
       if (resultado is Motorista) motoristas.add(resultado);
       if (resultado is Aluno) alunos.add(resultado);
+    });
+    _salvarDados();
+  }
+
+  Future<void> _editar(String tipo, int index) async {
+    final itemAtual = tipo == 'rota'
+        ? rotas[index]
+        : tipo == 'veiculo'
+            ? veiculos[index]
+            : tipo == 'motorista'
+                ? motoristas[index]
+                : alunos[index];
+
+    if (tipo == 'rota' && veiculos.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cadastre um veículo primeiro.')),
+      );
+      return;
+    }
+
+    final resultado = await Navigator.push<Object>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FormularioPage(
+          tipo: tipo,
+          veiculosDisponiveis: veiculos,
+          itemParaEditar: itemAtual,
+        ),
+      ),
+    );
+
+    if (resultado == null) return;
+
+    setState(() {
+      if (resultado is Rota) rotas[index] = resultado;
+      if (resultado is Veiculo) veiculos[index] = resultado;
+      if (resultado is Motorista) motoristas[index] = resultado;
+      if (resultado is Aluno) alunos[index] = resultado;
     });
     _salvarDados();
   }
@@ -235,7 +267,13 @@ class _HomePageState extends State<HomePage> {
                     children: [
                       if (extra != null) extra(item, index),
                       IconButton(
+                        icon: const Icon(Icons.edit),
+                        tooltip: 'Editar',
+                        onPressed: () => _editar(tipo, index),
+                      ),
+                      IconButton(
                         icon: const Icon(Icons.delete),
+                        tooltip: 'Remover',
                         onPressed: () => _confirmarRemocao(tipo, index),
                       ),
                     ],
@@ -319,11 +357,13 @@ class _HomePageState extends State<HomePage> {
 class FormularioPage extends StatefulWidget {
   final String tipo;
   final List<Veiculo> veiculosDisponiveis;
+  final Object? itemParaEditar;
 
   const FormularioPage({
     super.key,
     required this.tipo,
     this.veiculosDisponiveis = const [],
+    this.itemParaEditar,
   });
 
   @override
@@ -339,6 +379,41 @@ class _FormularioPageState extends State<FormularioPage> {
       _ctrl.putIfAbsent(key, () => TextEditingController());
 
   @override
+  void initState() {
+    super.initState();
+    _preencherCampos();
+  }
+
+  void _preencherCampos() {
+    final item = widget.itemParaEditar;
+    if (item == null) return;
+
+    if (item is Rota) {
+      c('codigo').text = item.codigo.toString();
+      c('nome').text = item.nome;
+      c('origem').text = item.origem;
+      c('destino').text = item.destino;
+      _veiculoSelecionado = item.veiculo;
+    } else if (item is Veiculo) {
+      c('placa').text = item.placa;
+      c('modelo').text = item.modelo;
+      c('capacidade').text = item.capacidade.toString();
+    } else if (item is Motorista) {
+      c('nome').text = item.nome;
+      c('cpf').text = item.cpf;
+      c('telefone').text = item.telefone ?? '';
+      c('cnh').text = item.cnh;
+      c('validade').text = item.validadeCnh;
+    } else if (item is Aluno) {
+      c('nome').text = item.nome;
+      c('cpf').text = item.cpf;
+      c('telefone').text = item.telefone ?? '';
+      c('matricula').text = item.matricula;
+      c('serie').text = item.serie;
+    }
+  }
+
+  @override
   void dispose() {
     for (final c in _ctrl.values) {
       c.dispose();
@@ -347,15 +422,16 @@ class _FormularioPageState extends State<FormularioPage> {
   }
 
   String get _titulo {
+    final edicao = widget.itemParaEditar != null;
     switch (widget.tipo) {
       case 'rota':
-        return 'Nova Rota';
+        return edicao ? 'Editar Rota' : 'Nova Rota';
       case 'veiculo':
-        return 'Novo Veículo';
+        return edicao ? 'Editar Veículo' : 'Novo Veículo';
       case 'motorista':
-        return 'Novo Motorista';
+        return edicao ? 'Editar Motorista' : 'Novo Motorista';
       default:
-        return 'Novo Aluno';
+        return edicao ? 'Editar Aluno' : 'Novo Aluno';
     }
   }
 
@@ -437,10 +513,11 @@ class _FormularioPageState extends State<FormularioPage> {
       case 'rota':
         campos.addAll([
           _campo('codigo', 'Código', 'Ex.: 1', tipo: TextInputType.number),
-          _campo('nome', 'Nome da rota', 'Ex.: Bairro → Escola'),
-          _campo('origem', 'Origem', 'Ex.: Bairro'),
+          _campo('nome', 'Nome da rota', 'Ex.: Centro → Escola'),
+          _campo('origem', 'Origem', 'Ex.: Centro'),
           _campo('destino', 'Destino', 'Ex.: Escola Municipal'),
           DropdownButtonFormField<Veiculo>(
+            value: _veiculoSelecionado,
             decoration: const InputDecoration(
               labelText: 'Veículo',
               hintText: 'Selecione um veículo já cadastrado',
@@ -449,7 +526,8 @@ class _FormularioPageState extends State<FormularioPage> {
                 .map(
                   (v) => DropdownMenuItem(
                     value: v,
-                    child: Text('${v.placa} (${v.modelo}, cap. ${v.capacidade})'),
+                    child:
+                        Text('${v.placa} (${v.modelo}, cap. ${v.capacidade})'),
                   ),
                 )
                 .toList(),
@@ -460,30 +538,30 @@ class _FormularioPageState extends State<FormularioPage> {
         break;
       case 'veiculo':
         campos.addAll([
-          _campo('placa', 'Placa', 'Ex.: ABC1234'),
-          _campo('modelo', 'Modelo', 'Ex.: Volvo'),
+          _campo('placa', 'Placa', 'Ex.: ABC1D23'),
+          _campo('modelo', 'Modelo', 'Ex.: Kombi'),
           _campo('capacidade', 'Capacidade', 'Ex.: 20',
               tipo: TextInputType.number),
         ]);
         break;
       case 'motorista':
         campos.addAll([
-          _campo('nome', 'Nome', 'Ex.: Amendoin da Silva'),
-          _campo('cpf', 'CPF', 'Ex.: 111.222.333-44'),
-          _campo('telefone', 'Telefone', 'Ex.: (99) 9999-9999',
+          _campo('nome', 'Nome', 'Ex.: Carlos Silva'),
+          _campo('cpf', 'CPF', 'Ex.: 12345678901'),
+          _campo('telefone', 'Telefone', 'Ex.: 11999990001',
               obrigatorio: false),
-          _campo('cnh', 'CNH', 'Ex.: 11212321532'),
-          _campo('validade', 'Validade da CNH', 'Ex.: 31/06/2029'),
+          _campo('cnh', 'CNH', 'Ex.: 11111111111'),
+          _campo('validade', 'Validade da CNH', 'Ex.: 2027-05-10'),
         ]);
         break;
       case 'aluno':
         campos.addAll([
-          _campo('nome', 'Nome', 'Ex.: Casquinha Rodrigues'),
-          _campo('cpf', 'CPF', 'Ex.: 111.222.333-44'),
-          _campo('telefone', 'Telefone', 'Ex.: (99) 9999-9999',
+          _campo('nome', 'Nome', 'Ex.: João Pedro'),
+          _campo('cpf', 'CPF', 'Ex.: 11122233344'),
+          _campo('telefone', 'Telefone', 'Ex.: 11988880001',
               obrigatorio: false),
-          _campo('matricula', 'Matrícula', 'Ex.: 202600001'),
-          _campo('serie', 'Série', 'Ex.: 5º ano'),
+          _campo('matricula', 'Matrícula', 'Ex.: A001'),
+          _campo('serie', 'Série', 'Ex.: 7º ano'),
         ]);
         break;
     }
