@@ -7,7 +7,7 @@ class Motorista extends Pessoa {
   Motorista({
     required super.nome,
     required super.cpf,
-    super.telefone,
+    required super.telefone,
     required this.cnh,
     required this.validadeCnh,
   });
